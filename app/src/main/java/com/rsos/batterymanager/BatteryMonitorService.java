@@ -69,10 +69,12 @@ public class BatteryMonitorService extends Service {
         batteryManager = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
         preferencesManager = new PreferencesManager(this);
         createNotificationChannel();
+        startForeground(NOTIFICATION_ID, buildNotification("Monitoring battery..."));
         registerBatteryReceiver();
         isServiceActive = true;
         resetChargingState();
         preferencesManager.setServiceRunning(true);
+        RootUtils.startForceStopWatcher(android.os.Process.myPid());
         Log.d(TAG, "BatteryMonitorService created");
     }
 
@@ -83,6 +85,22 @@ public class BatteryMonitorService extends Service {
             checkThresholdsAndControlCharging(latestBatteryInfo.getLevel());
         }
         return START_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        Log.d(TAG, "onTaskRemoved: App removed from recents, keeping service running");
+        if (isServiceActive) {
+            startForeground(NOTIFICATION_ID, buildNotification(
+                    latestBatteryInfo != null ?
+                            String.format(Locale.getDefault(), "%d%% | %s | %.2f V | %d mA | Limits: %d%% - %d%%",
+                                    latestBatteryInfo.getLevel(), latestBatteryInfo.getStatus(),
+                                    latestBatteryInfo.getVoltageVolts(), latestBatteryInfo.getCurrentMilliAmperes(),
+                                    preferencesManager.getStartThreshold(), preferencesManager.getStopThreshold())
+                            : "Monitoring battery..."
+            ));
+        }
     }
 
     private void registerBatteryReceiver() {

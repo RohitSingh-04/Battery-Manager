@@ -11,81 +11,137 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class RootUtils {
-    private static final String TAG = "RootUtils";
-    private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
+    private static final String TAG = "RootUtils";
+
+    private static final ExecutorService executor =
+            Executors.newSingleThreadExecutor();
+
+    // Redmi Y3 charging input control
+    private static final String CHARGING_NODE =
+            "/sys/class/power_supply/battery/input_suspend";
+
+    // Cached charging state: true = enabled, false = suspended
     private static Boolean currentChargingState = null;
 
-    private static final String[] CHARGING_NODES = {
-            "/sys/class/power_supply/battery/charging_enabled",
-            "/sys/class/power_supply/battery/battery_charging_enabled",
-            "/sys/class/power_supply/main/charging_enabled"
-    };
-
-    public static void resetStateCache() {
+    public static synchronized void resetStateCache() {
         currentChargingState = null;
     }
 
     public static boolean isRootAvailable() {
         try {
             Process process = Runtime.getRuntime().exec(new String[]{"su", "-c", "id"});
+
             BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream()));
+
             String line = in.readLine();
             int exitCode = process.waitFor();
+
             return exitCode == 0 && line != null && line.contains("uid=0");
+
         } catch (Exception e) {
             Log.e(TAG, "Root check failed", e);
             return false;
         }
     }
 
+    public static void startForceStopWatcher(int pid) {
+        executor.execute(() -> {
+            String cmd = "nohup sh -c 'PID=" + pid + "; while kill -0 $PID 2>/dev/null; do sleep 2; done; echo 0 > \"" + CHARGING_NODE + "\"' >/dev/null 2>&1 &";
+            executeRootCommands(cmd);
+            Log.d(TAG, "Force stop watcher started for PID " + pid);
+        });
+    }
+
     public static void setChargingEnabledAsync(boolean enable) {
         executor.execute(() -> setChargingEnabledSync(enable));
     }
 
-    public static boolean setChargingEnabledSync(boolean enable) {
-        if (currentChargingState != null && currentChargingState == enable) {
-            Log.d(TAG, "Charging state already " + (enable ? "ENABLED" : "DISABLED") + ". Skipping command.");
-            return true;
-        }
+    public static synchronized boolean setChargingEnabledSync(boolean enable) {
+
+        // input_suspend: 0 = enabled, 1 = suspended
+        String value = enable ? "0" : "1";
+
+        // Always write and verify the actual kernel state.
+        // Do not trust the cached state because another process
+        // or Android's power management may change it.
 
         List<String> commands = new ArrayList<>();
-        String val = enable ? "1" : "0";
 
-        for (String node : CHARGING_NODES) {
-            commands.add("if [ -f " + node + " ]; then echo " + val + " > " + node + "; chmod 666 " + node + "; fi");
-        }
+        commands.add("if [ ! -e '" + CHARGING_NODE + "' ]; then " + "echo 'ERROR: input_suspend node not found'; exit 2; fi");
 
-        boolean success = executeRootCommands(commands.toArray(new String[0]));
+        commands.add("printf '%s\\n' '" + value + "' > '" + CHARGING_NODE + "' || exit 3");
+
+        commands.add("actual=$(cat '" + CHARGING_NODE + "')");
+
+        commands.add("if [ \"$actual\" != '" + value + "' ]; then " + "echo 'ERROR: charging state verification failed'; " + "exit 4; fi");
+
+        boolean success = executeRootCommands(
+                commands.toArray(new String[0])
+        );
+
         if (success) {
             currentChargingState = enable;
-            Log.d(TAG, "Successfully set charging enabled = " + enable);
+
+            Log.i(TAG, "Charging " + (enable ? "ENABLED" : "SUSPENDED") + " successfully. input_suspend=" + value);
+        } else {
+            currentChargingState = null;
+
+            Log.e(TAG, "Failed to set charging state: " + enable);
         }
+
         return success;
     }
 
     public static boolean executeRootCommands(String... commands) {
+
         Process process = null;
         DataOutputStream os = null;
+
         try {
             process = Runtime.getRuntime().exec("su");
+
             os = new DataOutputStream(process.getOutputStream());
+
             for (String cmd : commands) {
                 os.writeBytes(cmd + "\n");
             }
+
             os.writeBytes("exit\n");
             os.flush();
+            os.close();
+            os = null;
+
+            // Capture shell output and errors
+            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                Log.d(TAG, "ROOT: " + line);
+            }
+
             int exitCode = process.waitFor();
-            return exitCode == 0;
+
+            if (exitCode != 0) {
+                Log.e(TAG, "Root command failed. Exit code: " + exitCode);
+                return false;
+            }
+
+            return true;
+
         } catch (Exception e) {
             Log.e(TAG, "Error executing root command", e);
             return false;
+
         } finally {
-            if (os != null) {
-                try {
+            try {
+                if (os != null) {
                     os.close();
-                } catch (Exception ignored) {}
+                }
+            } catch (Exception ignored) {
             }
+
             if (process != null) {
                 process.destroy();
             }
