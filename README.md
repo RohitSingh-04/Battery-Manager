@@ -14,6 +14,9 @@
 
 Battery Manager is an Android application designed to protect battery longevity by automating charging limits using root (`su`) commands. It monitors live battery metrics (voltage, current, power, temperature, health) and controls charging sysfs nodes based on custom percentage thresholds.
 
+> [!CAUTION]
+> **DEVICE COMPATIBILITY WARNING**: This application and build (`app-release.apk`) are specifically designed for **rooted `onclite` devices (Redmi 7 / Redmi Y3)** using the `/sys/class/power_supply/battery/input_suspend` sysfs charging control node. Running this application on unsupported devices or without root access will not control hardware charging.
+
 ---
 
 ## Features
@@ -59,9 +62,9 @@ Primary control node targeted:
 
 ## Requirements
 
+- **Rooted `onclite` device** (Redmi 7 / Redmi Y3) with kernel sysfs node `/sys/class/power_supply/battery/input_suspend`
+- Root access granted via Magisk / SuperSU / KernelSU / APatch (`su`)
 - Android 10+ (API 29 to API 37)
-- Android device with root access (`su`)
-- Device supporting sysfs charging control nodes
 - Notification permission (Android 13+)
 
 ---
