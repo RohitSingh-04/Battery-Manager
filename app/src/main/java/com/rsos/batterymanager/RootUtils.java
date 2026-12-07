@@ -59,6 +59,11 @@ public class RootUtils {
 
     public static synchronized boolean setChargingEnabledSync(boolean enable) {
 
+        if (currentChargingState != null && currentChargingState.equals(enable)) {
+            Log.d(TAG, "Charging state is already " + (enable ? "ENABLED" : "SUSPENDED") + ". Skipping redundant root command.");
+            return true;
+        }
+
         // input_suspend: 0 = enabled, 1 = suspended
         String value = enable ? "0" : "1";
 

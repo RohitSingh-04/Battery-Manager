@@ -198,25 +198,30 @@ public class BatteryMonitorService extends Service {
         int startLimit = preferencesManager.getStartThreshold();
         int stopLimit = preferencesManager.getStopThreshold();
 
+        Boolean targetState = isChargingAllowed;
+
         if (currentLevel >= stopLimit) {
             // Reached or exceeded stop limit -> DISABLE charging
-            isChargingAllowed = false;
+            targetState = false;
             Log.d(TAG, "Battery level (" + currentLevel + "%) >= stop threshold (" + stopLimit + "%). Disabling charging.");
         } else if (currentLevel <= startLimit) {
             // Reached or fell below start limit -> ENABLE charging
-            isChargingAllowed = true;
+            targetState = true;
             Log.d(TAG, "Battery level (" + currentLevel + "%) <= start threshold (" + startLimit + "%). Enabling charging.");
         } else {
             // Inside range (e.g. 50%, between 20% and 80%)
-            if (isChargingAllowed == null) {
+            if (targetState == null) {
                 // Initial state when starting service inside range:
                 // Do NOT charge unless it drops to <= startLimit!
-                isChargingAllowed = false;
+                targetState = false;
                 Log.d(TAG, "Battery level (" + currentLevel + "%) is inside range without start trigger. Disabling charging.");
             }
         }
 
-        RootUtils.setChargingEnabledAsync(isChargingAllowed);
+        if (isChargingAllowed == null || !isChargingAllowed.equals(targetState)) {
+            isChargingAllowed = targetState;
+            RootUtils.setChargingEnabledAsync(isChargingAllowed);
+        }
     }
 
     private void createNotificationChannel() {
