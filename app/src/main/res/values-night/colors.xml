@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="green_start">#388E3C</color>
+    <color name="green_start_pressed">#1B5E20</color>
+    <color name="red_stop">#E53935</color>
+    <color name="red_stop_pressed">#B71C1C</color>
+
+    <color name="status_charging">#81C784</color>
+    <color name="status_discharging">#FFB74D</color>
+    <color name="status_full">#4FC3F7</color>
+
+    <color name="root_granted">#388E3C</color>
+    <color name="root_missing">#E53935</color>
+
+    <color name="window_bg">#121214</color>
+    <color name="card_bg">#1E1E24</color>
+    <color name="card_stroke">#2D2D36</color>
+
+    <color name="text_primary">#F0F0F5</color>
+    <color name="text_secondary">#A0A0B0</color>
+
+    <color name="stat_box_bg">#282834</color>
+    <color name="power_box_bg">#1E3324</color>
+    <color name="power_title_color">#81C784</color>
+    <color name="power_val_color">#A5D6A7</color>
+</resources>

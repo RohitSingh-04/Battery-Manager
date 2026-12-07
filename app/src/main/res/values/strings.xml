@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Battery Manager</string>
+    <string name="start_service">START MONITORING</string>
+    <string name="stop_service">STOP MONITORING</string>
+    <string name="root_granted">Root Granted</string>
+    <string name="root_not_granted">No Root Access</string>
+    <string name="start_charging_below">Start Charging Below: %1$d%%</string>
+    <string name="stop_charging_at">Stop Charging At: %1$d%%</string>
+    <string name="battery_percentage">%1$d%%</string>
+    <string name="voltage_format">%.2f V</string>
+    <string name="current_format">%d mA</string>
+    <string name="power_format">%.2f W</string>
+    <string name="power_calculation_info">Power = Voltage × Current</string>
+</resources>
