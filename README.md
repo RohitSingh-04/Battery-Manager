@@ -19,6 +19,16 @@ Battery Manager is an Android application designed to protect battery longevity 
 
 ---
 
+## App Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/main_dashboard.png" width="280" alt="Battery Manager Main Dashboard" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/service_active.png" width="280" alt="Battery Manager Active Service & Reboot Protection" />
+</p>
+
+---
+
 ## Features
 
 - **Live Battery Telemetry**: Real-time display of battery %, status, voltage (V), current (mA), power (W), temperature (°C), and health.
