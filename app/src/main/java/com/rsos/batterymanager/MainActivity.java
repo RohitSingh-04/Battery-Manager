@@ -55,6 +55,8 @@ public class MainActivity extends AppCompatActivity implements BatteryMonitorSer
     private MaterialButton btnPreset1585;
     private MaterialButton btnPreset1090;
 
+    private com.google.android.material.materialswitch.MaterialSwitch switchRebootProtection;
+
     private MaterialButton btnToggleService;
     private TextView tvServiceStatusDescription;
 
@@ -88,6 +90,7 @@ public class MainActivity extends AppCompatActivity implements BatteryMonitorSer
         setupThresholdSeekBars();
         setupPlusMinusButtons();
         setupPresetButtons();
+        setupRebootProtectionSwitch();
         setupToggleButton();
 
         checkRootAccess();
@@ -116,6 +119,8 @@ public class MainActivity extends AppCompatActivity implements BatteryMonitorSer
         btnPreset2080 = findViewById(R.id.btnPreset2080);
         btnPreset1585 = findViewById(R.id.btnPreset1585);
         btnPreset1090 = findViewById(R.id.btnPreset1090);
+
+        switchRebootProtection = findViewById(R.id.switchRebootProtection);
 
         btnToggleService = findViewById(R.id.btnToggleService);
         tvServiceStatusDescription = findViewById(R.id.tvServiceStatusDescription);
@@ -261,8 +266,32 @@ public class MainActivity extends AppCompatActivity implements BatteryMonitorSer
         tvStopValue.setText(String.format(Locale.getDefault(), "%d%%", value));
     }
 
+    private void setupRebootProtectionSwitch() {
+        if (switchRebootProtection != null) {
+            switchRebootProtection.setChecked(preferencesManager.isRebootProtectionEnabled());
+            switchRebootProtection.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                preferencesManager.setRebootProtectionEnabled(isChecked);
+                Toast.makeText(this, isChecked ? "Reboot protection enabled" : "Reboot protection disabled", Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
+    private boolean checkAndEvaluateServiceState() {
+        boolean isRunning = BatteryMonitorService.isRunning();
+        if (!isRunning) {
+            if (preferencesManager.isRebootProtectionEnabled() && preferencesManager.isServiceRunning()) {
+                startBatteryService();
+                return true;
+            } else {
+                preferencesManager.setServiceRunning(false);
+                RootUtils.setChargingEnabledAsync(true);
+            }
+        }
+        return isRunning;
+    }
+
     private void setupToggleButton() {
-        boolean isRunning = BatteryMonitorService.isRunning() || preferencesManager.isServiceRunning();
+        boolean isRunning = checkAndEvaluateServiceState();
         updateButtonState(isRunning);
 
         btnToggleService.setOnClickListener(v -> {
@@ -319,7 +348,8 @@ public class MainActivity extends AppCompatActivity implements BatteryMonitorSer
         super.onStart();
         BatteryMonitorService.setBatteryUpdateListener(this);
         registerBackupReceiver();
-        updateButtonState(BatteryMonitorService.isRunning() || preferencesManager.isServiceRunning());
+        boolean isRunning = checkAndEvaluateServiceState();
+        updateButtonState(isRunning);
     }
 
     @Override

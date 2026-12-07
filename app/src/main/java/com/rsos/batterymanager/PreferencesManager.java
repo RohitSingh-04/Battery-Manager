@@ -47,4 +47,12 @@ public class PreferencesManager {
     public void setChargingManuallyStopped(boolean stopped) {
         prefs.edit().putBoolean(KEY_CHARGING_MANUALLY_STOPPED, stopped).apply();
     }
+
+    public boolean isRebootProtectionEnabled() {
+        return prefs.getBoolean("reboot_protection", false);
+    }
+
+    public void setRebootProtectionEnabled(boolean enabled) {
+        prefs.edit().putBoolean("reboot_protection", enabled).apply();
+    }
 }
